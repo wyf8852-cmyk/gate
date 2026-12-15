@@ -65,6 +65,9 @@ DEFAULT_OPTIMAL_API = ""
 
 # 占位符检测：命中任意一个就认为用户还没配置
 PLACEHOLDER_MARKERS = ("你的", "YOUR_", "YOUR-", "example.com", "yourdomain")
+
+# 20 个三网优选域名（443）+ 10 个高稳 8443 端口变体；运行前由 Runner 直接做真 CF 探活过滤（零 Worker 额度）
+DEFAULT_EDGE_HOSTS = [
     # 443 优选域名（20 个三网优化核心池）
     "mfa.gov.ua:443",
     "saas.sin.fan:443",
@@ -1203,7 +1206,12 @@ def build_outputs(
         group["datacenter"] = sum(1 for n in group["nodes"] if n.get("residential") == "datacenter")
         group["unknown"] = group["count"] - group["residential"] - group["datacenter"]
         group["nodes"].sort(
-            key=lambda n: (n.get("residential") != "residential", n.get("latency_ms") is None, n.get("latency_ms") or 0)
+            key=lambda n: (
+                n.get("residential") != "residential",
+                n.get("latency_ms") is None,
+                n.get("latency_ms") or 0,
+                str(n.get("host") or ""),
+            )
         )
 
     stats = {
@@ -1248,7 +1256,12 @@ def build_nodes_text(data: dict[str, Any], edge_hosts: list[str], cfg: Config) -
         name = COUNTRY_ZH.get(code) or group.get("name") or code
         nodes = sorted(
             group["nodes"],
-            key=lambda n: (n.get("residential") != "residential", n.get("latency_ms") is None, n.get("latency_ms") or 0),
+            key=lambda n: (
+                n.get("residential") != "residential",
+                n.get("latency_ms") is None,
+                n.get("latency_ms") or 0,
+                str(n.get("host") or ""),
+            ),
         )
         residential = [n for n in nodes if n.get("residential") == "residential"]
         others = [n for n in nodes if n.get("residential") != "residential"]
